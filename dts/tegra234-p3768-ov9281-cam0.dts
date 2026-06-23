@@ -1,0 +1,285 @@
+/dts-v1/;
+
+/*
+ * OV9281 (Arducam Pi / UC-788 Rev B) on CAM0 — Jetson Orin Nano P3768
+ *
+ * Written in "decompiled dtbo" style (explicit phandles + __fixups__)
+ * so that dtc produces a valid overlay without needing -f workaround.
+ *
+ * Based on tegra234-p3767-camera-p3768-arducam-dual.dtbo:
+ *   - CAM1 stripped out
+ *   - arducam_a@0c → ov9281_a@60 (native sensor, reg=0x60)
+ *   - mode0 updated for OV9281 1280x800 RAW10
+ *
+ * Phandle map:
+ *   0x01 = ov9281_csi_out0  (NVCSI ch0 port1 endpoint, → VI)
+ *   0x02 = ov9281_vi_in0    (VI port0 endpoint, → NVCSI)  [cross-ref]
+ *   0x03 = ov9281_out0      (sensor port0 endpoint, → NVCSI)
+ *   0x04 = ov9281_csi_in0   (NVCSI ch0 port0 endpoint, → sensor) [cross-ref]
+ */
+
+/ {
+	overlay-name = "Camera OV9281 CAM0";
+	jetson-header-name = "Jetson 24pin CSI Connector";
+	compatible = "nvidia,p3768-0000+p3767-0000\0nvidia,p3768-0000+p3767-0001\0nvidia,p3768-0000+p3767-0003\0nvidia,p3768-0000+p3767-0004\0nvidia,p3768-0000+p3767-0005\0nvidia,p3768-0000+p3767-0000-super\0nvidia,p3768-0000+p3767-0001-super\0nvidia,p3768-0000+p3767-0003-super\0nvidia,p3768-0000+p3767-0004-super\0nvidia,p3768-0000+p3767-0005-super";
+
+	fragment@0 {
+		target-path = "/";
+
+		__overlay__ {
+
+			tegra-capture-vi {
+				num-channels = <0x01>;
+
+				ports {
+					#address-cells = <0x01>;
+					#size-cells = <0x00>;
+
+					port@0 {
+						reg = <0x00>;
+
+						endpoint {
+							port-index = <0x01>;
+							bus-width = <0x02>;
+							remote-endpoint = <0x01>;   /* → ov9281_csi_out0 */
+							phandle = <0x02>;            /* ov9281_vi_in0 */
+						};
+					};
+				};
+			};
+
+			tegra-camera-platform {
+				compatible = "nvidia, tegra-camera-platform";
+				num_csi_lanes = <0x02>;
+				max_lane_speed = <0x16e360>;
+				min_bits_per_pixel = <0x0a>;
+				vi_peak_byte_per_pixel = <0x02>;
+				vi_bw_margin_pct = <0x19>;
+				max_pixel_rate = <0x7270e0>;
+				isp_peak_byte_per_pixel = <0x05>;
+				isp_bw_margin_pct = <0x19>;
+
+				modules {
+					module0 {
+						badge = "jakku_front_ov9281";
+						position = "front";
+						orientation = "1";
+
+						drivernode0 {
+							pcl_id = "v4l2_sensor";
+							sysfs-device-tree = "/sys/firmware/devicetree/base/bus@0/cam_i2cmux/i2c@0/ov9281_a@60";
+						};
+					};
+				};
+			};
+
+			bus@0 {
+
+				host1x@13e00000 {
+
+					nvcsi@15a00000 {
+						num-channels = <0x01>;
+						#address-cells = <0x01>;
+						#size-cells = <0x00>;
+
+						channel@0 {
+							reg = <0x00>;
+
+							ports {
+								#address-cells = <0x01>;
+								#size-cells = <0x00>;
+
+								port@0 {
+									reg = <0x00>;
+
+									endpoint@0 {
+										port-index = <0x01>;
+										bus-width = <0x02>;
+										remote-endpoint = <0x03>;   /* → ov9281_out0 */
+										phandle = <0x04>;            /* ov9281_csi_in0 */
+									};
+								};
+
+								port@1 {
+									reg = <0x01>;
+
+									endpoint@1 {
+										remote-endpoint = <0x02>;   /* → ov9281_vi_in0 */
+										phandle = <0x01>;            /* ov9281_csi_out0 */
+									};
+								};
+							};
+						};
+					};
+				};
+
+				cam_i2cmux {
+					status = "okay";
+					compatible = "i2c-mux-gpio";
+					#address-cells = <0x01>;
+					#size-cells = <0x00>;
+					mux-gpios = <0xffffffff 0x13 0x00>;  /* gpio_aon #19, active-high */
+					i2c-parent = <0xffffffff>;            /* cam_i2c */
+
+					i2c@0 {
+						status = "okay";
+						reg = <0x00>;
+						#address-cells = <0x01>;
+						#size-cells = <0x00>;
+
+						rbpcv2_imx219_a@10 {
+							status = "disabled";
+						};
+
+						ov9281_a@60 {
+							reset-gpios = <0xffffffff 0x3e 0x00>;  /* gpio #62, active-high */
+							compatible = "arducam,ov9281";
+							reg = <0x60>;
+							devnode = "video0";
+							physical_w = "3.680";
+							physical_h = "2.760";
+							sensor_model = "ov9281";
+							use_sensor_mode_id = "true";
+
+							mode0 {
+								mclk_khz = "24000";
+								num_lanes = "2";
+								tegra_sinterface = "serial_b";
+								phy_mode = "DPHY";
+								discontinuous_clk = "no";
+								dpcm_enable = "false";
+								cil_settletime = "0";
+								lane_polarity = "6";
+								link_freq_hz = "400000000";
+
+								active_w = "1280";
+								active_h = "800";
+
+								mode_type = "bayer";
+								pixel_phase = "rggb";
+								csi_pixel_bit_depth = "10";
+								readout_orientation = "0";
+
+								line_length = "1530";
+								inherent_gain = "1";
+								mclk_multiplier = "6.67";
+								pix_clk_hz = "160000000";
+
+								gain_factor = "16";
+								framerate_factor = "1000000";
+								exposure_factor = "1000000";
+								min_gain_val = "16";
+								max_gain_val = "255";
+								step_gain_val = "1";
+								default_gain = "16";
+								min_hdr_ratio = "1";
+								max_hdr_ratio = "1";
+								min_framerate = "2000000";
+								max_framerate = "57000000";
+								step_framerate = "1";
+								default_framerate = "57000000";
+								min_exp_time = "10";
+								max_exp_time = "500000";
+								step_exp_time = "1";
+								default_exp_time = "5000";
+								embedded_metadata_height = "0";
+							};
+
+							ports {
+								#address-cells = <0x01>;
+								#size-cells = <0x00>;
+
+								port@0 {
+									reg = <0x00>;
+
+									endpoint {
+										port-index = <0x01>;
+										bus-width = <0x02>;
+										remote-endpoint = <0x04>;   /* → ov9281_csi_in0 */
+										phandle = <0x03>;            /* ov9281_out0 */
+									};
+								};
+							};
+						};
+					};
+				};
+
+				gpio@6000d000 {
+					camera-control-output-low {
+						gpio-hog;
+						output-low;
+						gpios = <0x3e 0x00>;
+						label = "cam0-pwdn";
+					};
+				};
+
+			};
+		};
+	};
+
+	__symbols__ {
+		ov9281_vi_in0   = "/fragment@0/__overlay__/tegra-capture-vi/ports/port@0/endpoint";
+		ov9281_csi_in0  = "/fragment@0/__overlay__/bus@0/host1x@13e00000/nvcsi@15a00000/channel@0/ports/port@0/endpoint@0";
+		ov9281_csi_out0 = "/fragment@0/__overlay__/bus@0/host1x@13e00000/nvcsi@15a00000/channel@0/ports/port@1/endpoint@1";
+		ov9281_out0     = "/fragment@0/__overlay__/bus@0/cam_i2cmux/i2c@0/ov9281_a@60/ports/port@0/endpoint";
+	};
+
+	__fixups__ {
+		gpio_aon = "/fragment@0/__overlay__/bus@0/cam_i2cmux:mux-gpios:0";
+		cam_i2c  = "/fragment@0/__overlay__/bus@0/cam_i2cmux:i2c-parent:0";
+		gpio     = "/fragment@0/__overlay__/bus@0/cam_i2cmux/i2c@0/ov9281_a@60:reset-gpios:0";
+	};
+
+	__local_fixups__ {
+
+		fragment@0 {
+			__overlay__ {
+
+				tegra-capture-vi {
+					ports {
+						port@0 {
+							endpoint {
+								remote-endpoint = <0x00>;
+							};
+						};
+					};
+				};
+
+				bus@0 {
+					host1x@13e00000 {
+						nvcsi@15a00000 {
+							channel@0 {
+								ports {
+									port@0 {
+										endpoint@0 {
+											remote-endpoint = <0x00>;
+										};
+									};
+									port@1 {
+										endpoint@1 {
+											remote-endpoint = <0x00>;
+										};
+									};
+								};
+							};
+						};
+					};
+
+					cam_i2cmux {
+						i2c@0 {
+							ov9281_a@60 {
+								ports {
+									port@0 {
+										endpoint {
+											remote-endpoint = <0x00>;
+										};
+									};
+								};
+							};
+						};
+					};
+				};
+			};
+		};
+	};
+};

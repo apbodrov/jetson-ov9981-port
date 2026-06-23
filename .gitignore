@@ -1,0 +1,17 @@
+# Kernel module build artifacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+.*.cmd
+*.order
+Module.symvers
+modules.order
+.tmp_versions/
+
+# Compiled device-tree overlay (build from dts/ with the kernel dtc)
+*.dtbo
+
+# Raw captures / scratch
+*.bin
