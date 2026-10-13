@@ -120,4 +120,3 @@ the mainline `drivers/media/i2c/ov9282.c` driver; platform glue follows the
 NVIDIA `tegracam` framework conventions. The kernel module is tagged
 `MODULE_LICENSE("Dual MIT/GPL")` so it loads untainted.
 
-Brought up by Nextop with Claude Code.

@@ -762,5 +762,5 @@ static struct i2c_driver ov9281_driver = {
 module_i2c_driver(ov9281_driver);
 
 MODULE_DESCRIPTION("OV9281 camera driver for NVIDIA Tegra (OOT tegracam)");
-MODULE_AUTHOR("Nextop");
+MODULE_AUTHOR("Andrey Bodrov");
 MODULE_LICENSE("Dual MIT/GPL");
